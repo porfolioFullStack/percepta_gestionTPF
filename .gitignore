@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+env.local
+client/assets_patentYL/original/
+client/assets_patentYL/processed/
+client/assets_patentYL/captures.jsonl
+.vscode/
+*.log

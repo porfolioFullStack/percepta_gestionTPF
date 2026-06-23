@@ -1,0 +1,5 @@
+paho-mqtt>=1.6.1
+opencv-python>=4.8.0
+numpy>=1.26.0
+easyocr>=1.7.0
+# torch y torchvision: instalar via setup.bat con wheel CPU
