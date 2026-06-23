@@ -85,18 +85,36 @@ def get_ocr():
             _ocr_reader = easyocr.Reader(["en"], gpu=False, verbose=False)
     return _ocr_reader
 
+def _preprocesar_crop(bgr: np.ndarray) -> np.ndarray:
+    h, w = bgr.shape[:2]
+    # Recortar 30% superior (header "ARGENTINA") y 10% inferior
+    bgr = bgr[int(h * 0.30): int(h * 0.90), :]
+    # Escalar 2x para mejorar OCR
+    bgr = cv2.resize(bgr, (w * 2, bgr.shape[0] * 2), interpolation=cv2.INTER_CUBIC)
+    # Pasar a escala de grises y umbralizar
+    gray  = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    _, th = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    return cv2.cvtColor(th, cv2.COLOR_GRAY2BGR)
+
 def ocr_patente(crop_bgr: np.ndarray) -> str:
     try:
-        results = get_ocr().readtext(crop_bgr, detail=0, paragraph=False)
-        texto   = "".join(results).upper().replace(" ", "").replace("-", "")
+        proc    = _preprocesar_crop(crop_bgr)
+        results = get_ocr().readtext(
+            proc, detail=0, paragraph=False,
+            allowlist="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 "
+        )
+        # Limpiar: solo A-Z y dígitos
+        texto = re.sub(r'[^A-Z0-9]', '', "".join(results).upper())
+        # Formato Mercosur: AA NNN AA
         m = RE_NUEVA.search(texto)
         if m:
             return f"{m.group(1)} {m.group(2)} {m.group(3)}"
+        # Formato viejo: AAA NNN
         m = RE_VIEJA.search(texto)
         if m:
             return f"{m.group(1)} {m.group(2)}"
-        return texto[:10] if texto else "---"
-    except Exception as e:
+        return texto[:8] if texto else "---"
+    except Exception:
         return "---"
 
 def normalizar(texto: str) -> str:
@@ -250,6 +268,7 @@ def run_inference(cap_id, frame_bgr, token, endpoint_id, conf,
                 publicar_barrera(mqttc, "open")
             elif veredicto is None:
                 veredicto = "ACCESO DENEGADO"
+                publicar_barrera(mqttc, "close")
 
     proc = annotate(frame_bgr, dets)
 
@@ -316,8 +335,9 @@ def controls_panel(state) -> np.ndarray:
 
     rp_st   = state["rp_status"]
     c_rp    = c_g if rp_st == 200 else c_r if isinstance(rp_st, int) else c_w
-    mqtt_ok = state.get("mqtt_ok", False)
-    c_mqtt  = c_g if mqtt_ok else c_r
+    mqtt_ok    = state.get("mqtt_ok", False)
+    c_mqtt     = c_g if mqtt_ok else c_r
+    stream_act = state.get("fps_mqtt", 0) > 0.5  # activo si recibe frames
 
     # Veredicto
     veredicto = state.get("veredicto")
@@ -334,7 +354,7 @@ def controls_panel(state) -> np.ndarray:
 
     lineas = [
         (f"MQTT: {'conectado' if mqtt_ok else 'sin señal'}  fps={state.get('fps_mqtt',0):.1f}", c_mqtt),
-        (f"stream Pi: {'activo' if state.get('stream_on') else 'detenido'}", c_g if state.get('stream_on') else c_r),
+        (f"stream Pi: {'activo' if stream_act else 'sin frames'}  (s=SSH start/stop)", c_g if stream_act else c_r),
         ("", c_w),
         ("c  detectar  |  p  editar patente  |  r  limpiar", c_w),
         ("a  abrir barrera  |  z  cerrar barrera", c_w),
