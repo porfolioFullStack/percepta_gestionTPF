@@ -40,8 +40,9 @@ class PiController:
 
     def iniciar_stream(self) -> bool:
         cmd = (
-            "nohup python -u /home/rp1/cam_stream.py "
-            "> /home/rp1/cam_stream.log 2>&1 &"
+            "nohup ~/.local/share/percepta/.venv/bin/python3 -u "
+            "/opt/percepta-patentYL/cam_stream.py "
+            "> /tmp/cam_stream.log 2>&1 &"
         )
         return self._ssh(cmd)
 
@@ -49,8 +50,7 @@ class PiController:
         return self._ssh("pkill -f cam_stream.py")
 
     def stream_activo(self) -> bool:
-        """True si pgrep encuentra el proceso."""
-        ok, out = self._ssh_output("pgrep -a python | grep cam_stream")
+        ok, out = self._ssh_output("pgrep -a python3 | grep cam_stream")
         return ok and bool(out.strip())
 
     # ── GPIO genérico (extensión futura) ─────────────────────────────────────
