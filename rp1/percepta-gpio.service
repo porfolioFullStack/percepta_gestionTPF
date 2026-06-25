@@ -1,0 +1,14 @@
+[Unit]
+Description=Percepta PatentYL — GPIO Listener (barrera servo)
+After=network-online.target pigpiod.service
+Wants=network-online.target pigpiod.service
+
+[Service]
+WorkingDirectory=/opt/percepta-patentYL
+ExecStart=/usr/bin/python3 gpio_listener.py
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

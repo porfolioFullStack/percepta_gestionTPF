@@ -111,13 +111,18 @@ Debe estar activo para que `gpio_listener.py` funcione.
 
 **cam_stream.py** NO corre como servicio — se controla con tecla `s` del dashboard (SSH).
 
-**Scripts en /home/rp1/:**
+**Scripts en `/opt/percepta-patentYL/`** (deploy desde `rp1/` del repo):
 ```
-gpio_listener.py   ← adaptador MQTT→servo (servicio systemd)
-servo.py           ← módulo pigpio (OPEN_US=1000, CLOSE_US=2000 — pendiente calibrar)
-cam_stream.py      ← streaming de cámara (controlado via SSH)
-servo_test.py      ← calibración manual: python3 servo_test.py open|close|pulse <us>
+gpio_listener.py      ← adaptador MQTT→servo (servicio systemd)
+servo.py              ← módulo pigpio (OPEN_US=1000, CLOSE_US=2000 — pendiente calibrar)
+cam_stream.py         ← streaming de cámara (controlado via SSH desde dashboard)
+servo_test.py         ← calibración: python3 /opt/percepta-patentYL/servo_test.py open|close|pulse <us>
+certs/ca.crt          ← CA cert TLS (no al repo — copiar desde ~/.percepta/comm/mqtt/certs/)
+env.local             ← MQTT_PASSWORD (no al repo)
+barrier_state.json    ← estado persistido del servo (runtime)
 ```
+
+Deploy en nodo nuevo: `bash rp1/deploy.sh rp1@ubuntu-2pi`
 
 **Regla crítica:** nunca dejar procesos huérfanos de gpio_listener corriendo.
 Si hay más de uno con el mismo client_id, el broker los expulsa mutuamente en loop → ráfaga de comandos.
@@ -128,7 +133,7 @@ Verificar con: `ps aux | grep gpio_listener | grep -v grep`
 ## MQTT TLS
 
 - Broker: `percepta.visionsphere.cloud:8883`
-- CA cert: `~/.percepta/comm/mqtt/certs/ca.crt`
+- CA cert: `/opt/percepta-patentYL/certs/ca.crt` (en el nodo Pi)
 - Usuario: `percepta` / password en `env.local` → `MQTT_PASSWORD=...`
 - Topics:
   - Frames: `percepta/v1/node-fog-rp1/frame/cam0`
@@ -178,6 +183,10 @@ Si hay bamboleo: verificar que pigpiod esté corriendo y que no haya procesos du
 - [x] Barrera servo SG90 controlada vía MQTT TLS (pigpio)
 - [x] Modo AUTO + MANUAL con timer 20s
 - [x] gpio_listener como adaptador puro + servo.py como módulo de hardware
+- [x] Estructura nodo Pi en `/opt/percepta-patentYL/` — sin rutas hardcodeadas
+- [x] deploy.sh reproducible — cualquier Pi en minutos
+- [x] cert TLS en proyecto, no en home de usuario
 - [ ] Calibrar OPEN_US / CLOSE_US del servo con servo_test.py
 - [ ] Validar flujo completo: patente autorizada → OCR match → apertura automática → cierre 20s
+- [ ] Portabilidad Edge: eliminar rutas absolutas en client/
 - [ ] Agregar LED indicador GPIO27 (B4-002) y sensor IR GPIO22 (B4-003)
