@@ -8,3 +8,12 @@ client/assets_patentYL/processed/
 client/assets_patentYL/captures.jsonl
 .vscode/
 *.log
+
+# Gestión de proyecto
+scrum.md
+kanban*.md
+
+# Runtime Pi
+barrier_state.json
+rp1/certs/
+rp1/env.local
