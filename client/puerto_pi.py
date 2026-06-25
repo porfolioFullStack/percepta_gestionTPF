@@ -40,7 +40,7 @@ class PiController:
 
     def iniciar_stream(self) -> bool:
         cmd = (
-            "nohup ~/.local/share/percepta/.venv/bin/python3 -u "
+            "nohup /opt/percepta-patentYL/.venv/bin/python3 -u "
             "/opt/percepta-patentYL/cam_stream.py "
             "> /tmp/cam_stream.log 2>&1 &"
         )

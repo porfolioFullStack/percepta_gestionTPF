@@ -5,7 +5,7 @@ Wants=network-online.target pigpiod.service
 
 [Service]
 WorkingDirectory=/opt/percepta-patentYL
-ExecStart=/usr/bin/python3 gpio_listener.py
+ExecStart=/opt/percepta-patentYL/.venv/bin/python3 gpio_listener.py
 Restart=always
 RestartSec=5
 Environment=PYTHONUNBUFFERED=1
